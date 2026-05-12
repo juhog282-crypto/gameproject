@@ -1,6 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem.XR.Haptics;
-
 
 public class FruitGame : MonoBehaviour
 {
@@ -17,90 +15,80 @@ public class FruitGame : MonoBehaviour
 
     public float fruitTimer;
 
-
-
     void Start()
-    {  
+    {
         mainCamera = Camera.main;
         SpawnNewFruit();
         
-
-        fruitTimer = -3.0f;
-
+        fruitTimer = -1f;
     }
-
 
     void Update()
     {
         if (isGameOver) return;
 
-        if (fruitTimer >= 0)
-
-        {   
-            fruitTimer -= Time.deltaTime;
-        }
-        if (fruitTimer < 0 && fruitTimer > -2)
+        
+        if (currentFruit == null)
         {
-            SpawnNewFruit();
-            fruitTimer = 3.0f;
-        }
-
-
-
-        if (currentFruit != null)
-        {
-            Vector3 mousePosition = Input.mousePosition;
-            Vector3 worldPosition = mainCamera.WorldToScreenPoint(mousePosition);
-
-            Vector3 newPostition = currentFruit.transform.position;
-            newPostition.x = worldPosition.x;
-
-            float halfFruitSize = fruitSizes[currentFruitType] / 2f;
-
-            if (newPostition.x < -gameWidth / 2 + halfFruitSize)
+            if (fruitTimer > 0)
             {
-                newPostition.x = -gameWidth / 2 + halfFruitSize;
+                fruitTimer -= Time.deltaTime;
             }
-
-
-
-            if (newPostition.x > gameWidth / 2 + halfFruitSize)
+            else
             {
-                newPostition.x = gameWidth / 2 + halfFruitSize;
+                SpawnNewFruit();
+                fruitTimer = -1f; 
+
             }
-            currentFruit = transform.position = newPostition;
         }
 
-        if (Input.GetMouseButtonDown(0) && fruitTimer == -3.0f)
+
+        if (currentFruit != null && fruitTimer == -1f)
         {
-            DropFruit();
-        }
-        void SpawnNewFruit()
-        {
-            if (!isGameOver)
+            MoveFruit();
+
+            if (Input.GetMouseButtonDown(0))
             {
-                currentFruitType = Random.Range(0, 3);
-
-                Vector3 mousePosition = Input.mousePosition;
-                Vector3 worldPosition = mainCamera.ScreenToWorldPoint(mousePosition);
-
-
-                Vector3 spawnPosition = new Vector3(worldPosition.x, fruitStartHeight, 0);
-
-                float halfFruitSize = fruitSizes[currentFruitType] / 2f;
-                spawnPosition.x = Mathf.Clamp(spawnPosition.x, -gameWidth / 2 + halfFruitSize, gameWidth / 2 - halfFruitSize);
-
-                currentFruit = Instantiate(fruitPrefabs[currentFruitType], spawnPosition, Quaternion.identity);
-                currentFruit.transform.localScale = new Vector3(fruitSizes[currentFruitType], fruitSizes[currentFruitType], 1);
-                Rigidbody2D rb = currentFruit.GetComponent<Rigidbody2D>();
-                if (rb != null)
-                {
-                    rb.gravityScale = 0f;
-                }
-
+                DropFruit();
             }
         }
     }
+
+    void SpawnNewFruit()
+    {
+        if (isGameOver) return;
+
+        currentFruitType = Random.Range(0, 3);
+
+       
+
+        Vector3 spawnPosition = GetMouseWorldPosition();
+        spawnPosition.y = fruitStartHeight;
+        spawnPosition.z = 0;
+
+        currentFruit = Instantiate(fruitPrefabs[currentFruitType], spawnPosition, Quaternion.identity);
+        currentFruit.transform.localScale = new Vector3(fruitSizes[currentFruitType], fruitSizes[currentFruitType], 1);
+
+        Rigidbody2D rb = currentFruit.GetComponent<Rigidbody2D>();
+        if (rb != null)
+        {
+            rb.gravityScale = 0f; 
+
+        }
+    }
+
+    void MoveFruit()
+    {
+        Vector3 worldPosition = GetMouseWorldPosition();
+        float halfFruitSize = fruitSizes[currentFruitType] / 2f;
+
+        
+
+        float clampX = Mathf.Clamp(worldPosition.x, -gameWidth / 2 + halfFruitSize, gameWidth / 2 - halfFruitSize);
+
+        currentFruit.transform.position = new Vector3(clampX, fruitStartHeight, 0);
+    }
+
     void DropFruit()
     {
         Rigidbody2D rb = currentFruit.GetComponent<Rigidbody2D>();
@@ -108,11 +96,18 @@ public class FruitGame : MonoBehaviour
         {
             rb.gravityScale = 1f;
             currentFruit = null;
-            fruitTimer = 1.0f;
+            fruitTimer = 1.0f; 
 
         }
     }
 
+    private Vector3 GetMouseWorldPosition()
+    {
+        Vector3 mousePos = Input.mousePosition;
+        mousePos.z = -mainCamera.transform.position.z; 
+
+        return mainCamera.ScreenToWorldPoint(mousePos);
+    }
 
     public void MergeFruits(int fruitType, Vector3 position)
     {
@@ -123,5 +118,3 @@ public class FruitGame : MonoBehaviour
         }
     }
 }
-      
-
